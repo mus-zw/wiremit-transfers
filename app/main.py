@@ -2,7 +2,7 @@
 
 from contextlib import asynccontextmanager
 
-from fastapi import Depends, FastAPI, Path
+from fastapi import Depends, FastAPI, Path, Query
 from fastapi.responses import JSONResponse
 from psycopg import Connection
 from psycopg_pool import ConnectionPool
@@ -13,9 +13,12 @@ from app.errors import ApiError, register_error_handlers
 from app.fees import calculate_fee
 from app.schemas import CreateTransferRequest, TransferOut
 
+VALID_STATUSES = {"PENDING", "PAID", "FAILED", "CANCELLED"}
+
 # Ids are BIGINT in PostgreSQL; anything larger can never exist.
 MAX_ID = 2**63 - 1
 TransferId = Path(gt=0, le=MAX_ID)
+CustomerId = Path(gt=0, le=MAX_ID)
 
 
 @asynccontextmanager
@@ -84,3 +87,23 @@ def cancel_transfer(transfer_id: int = TransferId, conn: Connection = Depends(ge
         f"Only PENDING transfers can be cancelled; this transfer is {existing['status']}",
     )
 
+
+@app.get("/customers/{customer_id}/transfers", response_model=list[TransferOut])
+def list_customer_transfers(
+    customer_id: int = CustomerId,
+    status: str | None = Query(default=None),
+    conn: Connection = Depends(get_conn),
+):
+    if status is not None:
+        status = status.upper()  # ?status=pending works too
+        if status not in VALID_STATUSES:
+            raise ApiError(
+                400,
+                "INVALID_STATUS",
+                f"status must be one of {', '.join(sorted(VALID_STATUSES))}",
+            )
+
+    if not repository.customer_exists(conn, customer_id):
+        raise ApiError(404, "CUSTOMER_NOT_FOUND", f"Customer {customer_id} not found")
+
+    return repository.list_customer_transfers(conn, customer_id, status)

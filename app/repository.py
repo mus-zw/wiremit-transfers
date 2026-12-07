@@ -66,3 +66,23 @@ def cancel_transfer(conn: Connection, transfer_id: int) -> dict | None:
         (transfer_id,),
     ).fetchone()
 
+
+def list_customer_transfers(conn: Connection, customer_id: int, status: str | None) -> list[dict]:
+    """Newest first. id breaks ties when two rows share a created_at."""
+    if status is None:
+        return conn.execute(
+            f"""
+            SELECT {TRANSFER_COLUMNS} FROM transfers
+            WHERE customer_id = %s
+            ORDER BY created_at DESC, id DESC
+            """,
+            (customer_id,),
+        ).fetchall()
+    return conn.execute(
+        f"""
+        SELECT {TRANSFER_COLUMNS} FROM transfers
+        WHERE customer_id = %s AND status = %s
+        ORDER BY created_at DESC, id DESC
+        """,
+        (customer_id, status),
+    ).fetchall()
