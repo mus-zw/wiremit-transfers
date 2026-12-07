@@ -48,6 +48,10 @@ docker compose down -v && docker compose up --build -d --wait
 
 Interactive API docs: <http://localhost:8000/docs>
 
+Hosted API docs (Vercel): <https://wiremit-transfers.vercel.app/docs>. No database is attached to the hosted copy, so it
+shows the API's endpoints and models, but `/health` reports 503 and the transfer endpoints don't work there. Run it
+locally with Docker (above) for the full service.
+
 ## 3. API
 
 | Endpoint | Success | Errors |
