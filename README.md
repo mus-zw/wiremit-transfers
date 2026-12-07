@@ -1,5 +1,7 @@
 # Wiremit Transfers Service
 
+[![CI](https://github.com/mus-zw/wiremit-transfers/actions/workflows/ci.yml/badge.svg)](https://github.com/mus-zw/wiremit-transfers/actions/workflows/ci.yml)
+
 A small transfers API: customers send USD to their saved recipients.
 **Fee = 3% of the amount, minimum USD 2.00. The customer pays amount + fee. Amount must be USD 10 to 1,000.**
 
