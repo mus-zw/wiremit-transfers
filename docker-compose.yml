@@ -18,5 +18,22 @@ services:
       timeout: 3s
       retries: 20
 
+  api:
+    build: .
+    # .env provides DATABASE_URL (host "db" = the service above) and
+    # TEST_DATABASE_URL (the separate wiremit_test database).
+    env_file: .env
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    # The slim image has no curl, so use Python to call /health.
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
 volumes:
   pgdata:
