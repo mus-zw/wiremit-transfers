@@ -67,3 +67,20 @@ def get_transfer(transfer_id: int = TransferId, conn: Connection = Depends(get_c
         raise ApiError(404, "TRANSFER_NOT_FOUND", f"Transfer {transfer_id} not found")
     return transfer
 
+
+@app.patch("/transfers/{transfer_id}/cancel", response_model=TransferOut)
+def cancel_transfer(transfer_id: int = TransferId, conn: Connection = Depends(get_conn)):
+    cancelled = repository.cancel_transfer(conn, transfer_id)
+    if cancelled is not None:
+        return cancelled
+
+    # Nothing was updated: either it does not exist, or it is not PENDING.
+    existing = repository.get_transfer(conn, transfer_id)
+    if existing is None:
+        raise ApiError(404, "TRANSFER_NOT_FOUND", f"Transfer {transfer_id} not found")
+    raise ApiError(
+        409,
+        "TRANSFER_NOT_CANCELLABLE",
+        f"Only PENDING transfers can be cancelled; this transfer is {existing['status']}",
+    )
+

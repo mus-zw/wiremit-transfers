@@ -50,3 +50,19 @@ def get_transfer(conn: Connection, transfer_id: int) -> dict | None:
         f"SELECT {TRANSFER_COLUMNS} FROM transfers WHERE id = %s", (transfer_id,)
     ).fetchone()
 
+
+def cancel_transfer(conn: Connection, transfer_id: int) -> dict | None:
+    """Cancel only if still PENDING. Returns the updated row, or None.
+
+    Checking the status inside the UPDATE makes this atomic: if two requests
+    race (or a payment marks it PAID at the same moment), only one can win.
+    """
+    return conn.execute(
+        f"""
+        UPDATE transfers SET status = 'CANCELLED'
+        WHERE id = %s AND status = 'PENDING'
+        RETURNING {TRANSFER_COLUMNS}
+        """,
+        (transfer_id,),
+    ).fetchone()
+
