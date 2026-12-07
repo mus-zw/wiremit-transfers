@@ -3,8 +3,50 @@
 Each function takes an open connection and returns dicts (or None).
 """
 
+from decimal import Decimal
+
 from psycopg import Connection
+
+TRANSFER_COLUMNS = "id, customer_id, recipient_id, amount, fee, total, status, created_at"
 
 
 def ping(conn: Connection) -> None:
     conn.execute("SELECT 1")
+
+
+def customer_exists(conn: Connection, customer_id: int) -> bool:
+    row = conn.execute("SELECT 1 FROM customers WHERE id = %s", (customer_id,)).fetchone()
+    return row is not None
+
+
+def recipient_belongs_to_customer(conn: Connection, recipient_id: int, customer_id: int) -> bool:
+    row = conn.execute(
+        "SELECT 1 FROM recipients WHERE id = %s AND customer_id = %s",
+        (recipient_id, customer_id),
+    ).fetchone()
+    return row is not None
+
+
+def insert_transfer(
+    conn: Connection,
+    customer_id: int,
+    recipient_id: int,
+    amount: Decimal,
+    fee: Decimal,
+    total: Decimal,
+) -> dict:
+    return conn.execute(
+        f"""
+        INSERT INTO transfers (customer_id, recipient_id, amount, fee, total, status)
+        VALUES (%s, %s, %s, %s, %s, 'PENDING')
+        RETURNING {TRANSFER_COLUMNS}
+        """,
+        (customer_id, recipient_id, amount, fee, total),
+    ).fetchone()
+
+
+def get_transfer(conn: Connection, transfer_id: int) -> dict | None:
+    return conn.execute(
+        f"SELECT {TRANSFER_COLUMNS} FROM transfers WHERE id = %s", (transfer_id,)
+    ).fetchone()
+
