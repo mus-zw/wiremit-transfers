@@ -10,6 +10,8 @@ services:
       - ./db/00-create-test-db.sql:/docker-entrypoint-initdb.d/00-create-test-db.sql:ro
       - ./schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
       - ./seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+      # Not an init script: mounted so you can run it with psql -f /queries.sql
+      - ./queries.sql:/queries.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 2s
